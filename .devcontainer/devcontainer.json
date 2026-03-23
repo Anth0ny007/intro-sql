@@ -1,0 +1,46 @@
+{
+  "name": "SQL Exercises Server",
+  "image": "node:18-bullseye",
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.vscode-json",
+        "bradlc.vscode-tailwindcss",
+        "ms-vscode.js-debug",
+        "ms-vscode.vscode-jest",
+        "alexcvzz.vscode-sqlite",
+        "mtxr.sqltools",
+        "mtxr.sqltools-driver-sqlite",
+        "formulahendry.code-runner",
+        "Orta.vscode-jest"
+      ],
+      "settings": {
+        "terminal.integrated.shell.linux": "/bin/bash",
+        "sqltools.connections": [
+          {
+            "name": "SQLite",
+            "driver": "SQLite",
+            "database": "./database/exercises.db"
+          }
+        ]
+      }
+    }
+  },
+  "onCreateCommand": "npm install",
+  "postCreateCommand": "npm run setup",
+  "forwardPorts": [3000, 8080],
+  "portsAttributes": {
+    "3000": {
+      "label": "SQL Exercise Server",
+      "onAutoForward": "notify"
+    },
+    "8080": {
+      "label": "Database Admin",
+      "onAutoForward": "silent"
+    }
+  }
+}

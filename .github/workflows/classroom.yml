@@ -1,0 +1,76 @@
+name: Autograding Tests
+'on':
+- push
+- repository_dispatch
+permissions:
+  checks: write
+  actions: read
+  contents: read
+jobs:
+  run-autograding-tests:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+    
+    # Cachear node_modules
+    - name: Cache node_modules
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-node-
+    
+    # Instalar dependencias una sola vez
+    - name: Install dependencies
+      run: npm install
+    
+    # Configurar base de datos
+    - name: Setup database
+      run: npm run setup
+      continue-on-error: false
+    
+    # Poblar base de datos con datos de prueba
+    - name: Seed database
+      run: npm run seed
+      continue-on-error: false
+    
+    # Test 1: Consultas Básicas de Selección (200 puntos - 4 tests x 50 puntos)
+    - name: Test 1 - Consultas Básicas
+      id: test-1-basic-select
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Test 1 - Consultas Básicas
+        setup-command: ''
+        command: npm test -- tests/01-basic-select.test.js
+        timeout: 10
+        max-score: 200
+      continue-on-error: true
+    
+    # Test 2: JOINs y Relaciones (300 puntos - 6 tests x 50 puntos)
+    - name: Test 2 - JOINs y Relaciones
+      id: test-2-joins-relations
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Test 2 - JOINs y Relaciones
+        setup-command: ''
+        command: npm test -- tests/02-joins-relations.test.js
+        timeout: 10
+        max-score: 300
+      continue-on-error: true
+    
+    # Reporter con calificación final sobre 500 puntos
+    - name: Autograding Reporter
+      uses: classroom-resources/autograding-grading-reporter@v1
+      env:
+        TEST-1-BASIC-SELECT_RESULTS: "${{steps.test-1-basic-select.outputs.result}}"
+        TEST-2-JOINS-RELATIONS_RESULTS: "${{steps.test-2-joins-relations.outputs.result}}"
+      with:
+        runners: test-1-basic-select,test-2-joins-relations

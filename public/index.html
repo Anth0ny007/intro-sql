@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Exercise Server</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/monokai.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/sql/sql.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+<body class="bg-gray-900 text-white">
+    <div class="container mx-auto px-4 py-8">
+        <header class="mb-8">
+            <h1 class="text-4xl font-bold text-center text-blue-400 mb-2">SQL Exercise Server</h1>
+            <p class="text-center text-gray-400">Practica SQL con ejercicios interactivos</p>
+        </header>
+
+        <div class="relative flex gap-6">
+            <!-- Botón flotante para mostrar ejercicios -->
+            <div id="exercisesToggle" class="fixed left-4 top-32 z-50 bg-green-600 hover:bg-green-700 text-white p-3 rounded-full shadow-lg cursor-pointer transition-all duration-300 group" title="Mostrar ejercicios">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <span class="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-sm rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+                    Ejercicios
+                </span>
+            </div>
+
+            <!-- Panel lateral de ejercicios (oculto por defecto) -->
+            <div id="exercisesSidebar" class="fixed left-0 top-0 h-full w-80 bg-gray-800 shadow-2xl transform -translate-x-full transition-transform duration-300 ease-in-out z-40 overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-green-400">Ejercicios</h2>
+                        <button id="closeSidebar" class="text-gray-400 hover:text-white transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="exercisesList" class="space-y-2">
+                        <!-- Los ejercicios se cargarán aquí -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overlay para cerrar el sidebar -->
+            <div id="sidebarOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden"></div>
+
+            <!-- Contenido principal -->
+            <div class="flex-1 w-full space-y-6">
+                
+                <!-- Resultados - Pantalla completa arriba -->
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-green-400">Resultados</h2>
+                    <div id="results" class="bg-gray-900 rounded-md p-4 min-h-[200px]">
+                        <p class="text-gray-400 italic">Los resultados aparecerán aquí...</p>
+                    </div>
+                </div>
+
+                <!-- Grid de 2 columnas: Descripción y Editor -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <!-- Columna izquierda: Descripción del ejercicio -->
+                    <div class="lg:col-span-1">
+                        <div id="exerciseDescription" class="bg-gray-700 rounded-lg p-6 hidden">
+                            <h3 class="text-2xl font-bold mb-4 text-blue-400">📚 Descripción del Ejercicio</h3>
+                            <div class="prose prose-invert max-w-none overflow-y-auto" style="max-height: calc(100vh - 500px);"></div>
+                        </div>
+                        
+                        <!-- Mensaje cuando no hay ejercicio seleccionado -->
+                        <div id="noExerciseMessage" class="bg-gray-700 rounded-lg p-6 text-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <h3 class="text-xl font-semibold text-gray-400 mb-2">No hay ejercicio seleccionado</h3>
+                            <p class="text-gray-500">Haz clic en el botón verde 🟢 para ver los ejercicios disponibles</p>
+                        </div>
+                    </div>
+
+                    <!-- Columna derecha: Editor SQL -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-gray-800 rounded-lg p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-xl font-semibold text-yellow-400">💻 Editor SQL</h2>
+                                <div class="space-x-2">
+                                    <button id="runQuery" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-md transition-colors text-sm">
+                                        ▶ Ejecutar
+                                    </button>
+                                    <button id="saveQuery" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md transition-colors text-sm">
+                                        💾 Guardar
+                                    </button>
+                                    <button id="runTests" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-md transition-colors text-sm">
+                                        ✓ Probar
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Editor SQL -->
+                            <div class="border border-gray-600 rounded-md">
+                                <textarea id="sqlEditor" placeholder="-- Escribe tu consulta SQL aquí..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Estado de conexión -->
+        <div id="connectionStatus" class="fixed bottom-4 right-4 px-4 py-2 rounded-full text-sm">
+            <span class="flex items-center">
+                <div class="w-2 h-2 bg-green-400 rounded-full mr-2"></div>
+                Conectado
+            </span>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
